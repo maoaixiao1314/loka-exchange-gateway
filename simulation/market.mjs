@@ -12,6 +12,7 @@ const TERM_DAYS = 540;
 const MAKERS = ['sim-maker-a', 'sim-maker-b'];
 export const START_CASH_CENTS = 5_000_000;
 const OPERATOR = 'simulation-operator';
+const POOL_OWNERS = ['sim-loka', 'sim-lp'];
 
 /** Repeatable daily revenue: the company's monthly figure with a small wave. */
 export function dailyRevenue(asset, day) {
@@ -26,6 +27,12 @@ export function createMarkets({ engine, assets, trade, historyDays = HISTORY_DAY
   const feed = (marketId, asset, day) => engine.post('feed', 'simulation-feed', `/v1/markets/${marketId}/enterprise-day`, {
     day, source: 'simulation', currency: 'USD', verified: true, amount_cents: dailyRevenue(asset, day),
   });
+
+  /** Records who funded a simulated pool, so that other LPs can join it. Repeating it changes nothing. */
+  async function nameOwners(path, { pool_size_cents: size, first_loss_cents: junior }) {
+    const contributions = [[junior, 'junior'], [size - junior, 'senior']].map(([amount_cents, tranche], i) => ({ account_id: POOL_OWNERS[i], tranche, amount_cents }));
+    await op(`${path}/lp-register`, { contributions }).catch((err) => { if (err.code !== 'LP_ALREADY_REGISTERED') throw err; });
+  }
 
   async function setUp(asset) {
     const round = ROUND_PREFIX + asset.asset_id;
@@ -53,6 +60,7 @@ export function createMarkets({ engine, assets, trade, historyDays = HISTORY_DAY
       }
       const size = Math.round(cap / 4);
       await op(`${path}/open`, { pool_size_cents: size, first_loss_cents: Math.round(size / 5) });
+      await nameOwners(path, { pool_size_cents: size, first_loss_cents: Math.round(size / 5) });
       for (const account_id of MAKERS) await op(`${path}/simulated-cash`, { account_id, amount_cents: cap });
     }
     for (let i = -29; i <= 0; i += 1) await feed(market.id, asset, addDays(start, i));
@@ -98,6 +106,7 @@ export function createMarkets({ engine, assets, trade, historyDays = HISTORY_DAY
       if (!asset || !m.priced_on || m.priced_on >= day || !['open', 'late'].includes(m.status)) continue;
       const path = `/v1/markets/${m.id}`;
       const { market } = await engine.get('operator', OPERATOR, path);
+      if (market.status === 'open') await nameOwners(path, market);
       // Days missed while the server was off still belong in the 30-day revenue average.
       for (let d = addDays(m.priced_on, 1); d <= day; d = addDays(d, 1)) await feed(m.id, asset, d);
       if (Number(day.slice(8)) >= market.reconcile_day) {

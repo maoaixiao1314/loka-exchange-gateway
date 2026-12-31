@@ -38,6 +38,7 @@ npm run reset   # 先停掉服务，再清空模拟数据重来
 | --- | --- |
 | `src/` | 中转服务 |
 | `simulation/` | 模拟公司数据、买卖方和起始资金，本机和模拟盘用，真实盘不用 |
+| `engine-patch/` | 对引擎的小改动：底池开了以后新的做市商也能加入。引擎仓库合入后可以删掉 |
 | `product-patch/` | 给产品同事的页面改动和转发文件 |
 | `deploy/` | 模拟盘的 Docker 文件、启动和备份脚本 |
 | `local/` | 只用于本机：引擎、测试账号、模拟 LokaChat |
@@ -48,7 +49,9 @@ npm run reset   # 先停掉服务，再清空模拟数据重来
 
 | 接口 | 用途 |
 | --- | --- |
-| `GET /api/trade/markets` | 引擎报价，不用登录 |
+| `GET /api/trade/markets` | 引擎报价和底池大小，不用登录 |
+| `GET /api/trade/markets/:asset_id` | 最近 60 天每天的价格、成交量和底池净值，不用登录 |
+| `GET /api/trade/lp`、`POST /api/trade/lp/redeem` | 做市商看自己的份额和收益，申请退出 |
 | `GET /api/trade/portfolio` | 余额、持仓、委托、成交和分身状态 |
 | `POST /api/trade/orders`、`/orders/:id/cancel` | 用户自己下单、撤单 |
 | `POST /api/trade/twin/connect`、`/disconnect`、`/mode`，`GET /callback` | 连接、断开分身，设置自动操作 |
@@ -89,16 +92,37 @@ npm run reset   # 先停掉服务，再清空模拟数据重来
 
 没还就发 `"paid": false`，这家公司会停止全部交易，补还后恢复。
 
-**4. 查询**：`GET /api/trade/companies/acme.dev`
+**4. 开底池**：`POST /api/trade/companies/acme.dev/pool`，至少要有 3 个月按时还款
 
-同样的收入或还款重发不会重复记账；同一天或同一个月数字不同会被拒绝。新公司的状态是 `pending`，至少有 3 个月还款记录、开了底池才能交易（开底池还没有接口）。`config/markets.json` 里的公司用模拟数据，会拒绝真实数据（`SIMULATED_COMPANY`）。
+```json
+{ "loka": { "user_id": "loka", "amount_cents": 1200000 },
+  "contributions": [{ "user_id": "做市商的 user_id", "amount_cents": 4800000 }] }
+```
+
+Loka 出的必须正好是 20%，亏损先扣这部分。先收到钱再调用。
+
+**5. 做市商加入或追加**：`POST /api/trade/companies/acme.dev/pool/deposits`
+
+```json
+{ "user_id": "做市商的 user_id", "total_cents": 1000000, "deposit_id": "每笔唯一的编号" }
+```
+
+`total_cents` 是做市商和 Loka 配套资金的合计。先冻结，再按返回的 `lp_pays_cents` 和 `loka_pays_cents` 分别扣款。
+
+**6. 查询**：`GET /api/trade/companies/acme.dev`，底池用 `/acme.dev/pool`
+
+底池的 `blocked` 不是空的时候不能加入或退出：`awaiting_reconciliation` 是当月还款还没记录，`awaiting_price` 是还没有新价格，`risk` 是风险停盘。
+
+做市商退出由本人在交易页申请（`POST /api/trade/lp/redeem`，`{ "asset_id", "units", "client_key" }`），在之后的每日撮合时按当天净值付款，底池现金不够就排队。1 份在开池时等于 1 美分。
+
+同样的收入或还款重发不会重复记账；同一天或同一个月数字不同会被拒绝。新公司的状态是 `pending`，开了底池才能交易。`config/markets.json` 里的公司用模拟数据，会拒绝真实数据（`SIMULATED_COMPANY`）。
 
 ## 哪些是模拟的
 
 - 每日收入按交易所公开的月收入推算，合约条款、持有人、还款和对手方都是编的，不能当业绩数据。
 - 本机的 LokaChat 是模拟的；模拟盘接真正的 LokaChat。
 - 每家公司单独有 $50,000 模拟资金，因为引擎按市场分开记账。
-- 页面上的 K 线、盘口、询价流水、资金流和滑点仍是产品页自己生成的演示内容。
+- 页面还没接每日行情接口，K 线、盘口、询价流水、资金流和滑点仍是产品页自己生成的演示内容。
 
 ## 正式站之前还缺
 

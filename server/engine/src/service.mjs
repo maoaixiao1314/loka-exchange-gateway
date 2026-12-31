@@ -803,6 +803,7 @@ async function recordCapital(client,principal,m,book,state,quote,kind,data) {
   let result;
   if(kind==='subscribe') {
     result=lp.subscription(m,book,quote,data);
+    if(result.joined) await client.query("INSERT INTO lp_contributions(market_id,account_id,tranche,amount_cents) VALUES ($1,$2,'senior',0)",[m.id,result.account_id]);
     await post(client,m.id,POOL,'lp_subscription',{cash:result.amount_cents},ref);
     await client.query('UPDATE pool_markets SET pool_size_cents=pool_size_cents+$2,first_loss_cents=first_loss_cents+$3 WHERE id=$1',
       [m.id,result.units,result.junior_units]);

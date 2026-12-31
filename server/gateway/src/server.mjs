@@ -48,7 +48,7 @@ function createLimiter(max) {
  * page, simulation, local: optional parts that a production service does not have
  */
 export function createGateway({
-  origin, host = new URL(origin).host, edgeKey = '', serviceKey = '', companyKey = '', companies = null, identity, store, trade, links, twinOrders,
+  origin, host = new URL(origin).host, edgeKey = '', serviceKey = '', companyKey = '', companies = null, lp, identity, store, trade, links, twinOrders,
   page = null, simulation = null, local = null, log = console.error,
 }) {
   const limit = createLimiter(WRITES_PER_MINUTE);
@@ -86,9 +86,12 @@ export function createGateway({
   async function companyApi(req, path) {
     if (!sameKey(req.headers.authorization?.match(/^Bearer (\S+)$/)?.[1], companyKey)) throw new HttpError(401, 'COMPANY_KEY_REQUIRED');
     limitCompanies('exchange');
-    const [, id, action] = path.match(/^\/api\/trade\/companies(?:\/([a-z0-9.-]+)(?:\/(revenue|repayments))?)?$/) ?? [];
+    const [, id, action] = path.match(/^\/api\/trade\/companies(?:\/([a-z0-9.-]+)(?:\/(revenue|repayments|pool|pool\/deposits))?)?$/) ?? [];
     if (req.method === 'GET' && id && !action) return companies.get(id);
+    if (req.method === 'GET' && action === 'pool') return companies.pool(id);
     if (req.method === 'POST' && path === '/api/trade/companies') return companies.add(await readJson(req, COMPANY_BODY_BYTES));
+    if (req.method === 'POST' && action === 'pool') return companies.openPool(id, await readJson(req, COMPANY_BODY_BYTES));
+    if (req.method === 'POST' && action === 'pool/deposits') return companies.deposit(id, await readJson(req));
     if (req.method === 'POST' && action === 'revenue') return companies.revenue(id, await readJson(req));
     if (req.method === 'POST' && action === 'repayments') return companies.repayment(id, await readJson(req));
     throw new HttpError(404, 'NOT_FOUND');
@@ -100,6 +103,8 @@ export function createGateway({
     if (companies && /^\/api\/trade\/companies(\/|$)/.test(path)) return companyApi(req, path);
     if (['GET /api/trade/twin/portfolio', 'POST /api/trade/twin/orders'].includes(route)) return twinApi(req, route);
     if (route === 'GET /api/trade/markets') return { markets: await trade.markets() };
+    const one = path.match(/^\/api\/trade\/markets\/([a-z0-9.-]+)$/);
+    if (one && req.method === 'GET') return trade.history(one[1]);
     if (route === 'GET /api/discovery' && page) return page.discovery();
     if (edgeKey && !sameKey(req.headers['x-loka-edge-key'], edgeKey)) throw new HttpError(403, 'EDGE_KEY_REQUIRED');
 
@@ -129,6 +134,9 @@ export function createGateway({
     if (route === 'POST /api/trade/orders') return trade.placeOrder(need(), body);
     const cancel = path.match(/^\/api\/trade\/orders\/([\w-]+)\/cancel$/);
     if (cancel && req.method === 'POST') return trade.cancel(need(), cancel[1]);
+
+    if (route === 'GET /api/trade/lp') return lp.mine(need());
+    if (route === 'POST /api/trade/lp/redeem') return lp.redeem(need(), body);
 
     if (route === 'GET /api/trade/twin') return twin(need());
     if (route === 'POST /api/trade/twin') {

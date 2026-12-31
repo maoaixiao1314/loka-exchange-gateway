@@ -81,7 +81,8 @@ export async function register(client, market, book, data) {
     total += amount;
   }
   if (book.accounts.size) {
-    check(rows.length === book.accounts.size && rows.every(r => {
+    const opening = [...book.accounts.values()].filter(h => h.amount_cents); // later joiners have none
+    check(rows.length === opening.length && rows.every(r => {
       const h = book.accounts.get(r.account_id);
       return h?.tranche === r.tranche && h.amount_cents === r.amount_cents;
     }), 'LP_ALREADY_REGISTERED');
@@ -162,10 +163,11 @@ export async function settle(client, m, book, data, quote, transfer) {
   return { ...result, idempotent: false };
 }
 
-// Opening cohort only. Above par both classes participate in the same gain per unit.
+// Existing seniors add and new accounts join at NAV. Above par both classes participate in the same gain per unit.
 export function subscription(m, book, quote, data) {
   const junior = [...book.accounts.values()].find(a => a.tranche === 'junior');
-  const senior = book.accounts.get(data.account_id);
+  const senior = book.accounts.get(data.account_id) ??
+    (isAccountId(data.account_id) ? { account_id: data.account_id, tranche: 'senior', joins: true } : null);
   check(senior?.tranche === 'senior' && junior, 'INVALID_LP_ACCOUNT',400);
   check(m.status === 'open' && quote && !quote.redemption_block && !book.queue.length, 'LP_WINDOW_CLOSED');
   check(quote.nav_cents >= m.pool_size_cents, 'LP_CAPITAL_IMPAIRED');
@@ -175,7 +177,7 @@ export function subscription(m, book, quote, data) {
   const first = Math.ceil(units/5);
   check(first > 0 && units > first, 'LP_TOO_SMALL',400);
   const firstCash = Number((BigInt(amount)*BigInt(first)+BigInt(units-1))/BigInt(units));
-  return { amount_cents:amount, account_id:data.account_id, units, junior_units:first, allocations:[
+  return { amount_cents:amount, account_id:data.account_id, joined:Boolean(senior.joins), units, junior_units:first, allocations:[
     {account_id:junior.account_id, units:first, amount_cents:firstCash},
     {account_id:senior.account_id, units:units-first, amount_cents:amount-firstCash},
   ] };

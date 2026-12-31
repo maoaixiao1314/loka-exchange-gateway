@@ -60,6 +60,21 @@ export function createTrade({ engine, store, beforeAccount = async () => {} }) {
       months_to_repay: run?.months_to_repay ?? null,
       month_revenue_cents: run?.month_revenue_cents ?? null,
       trust_e4: v.market.trust_e4,
+      pool: v.market.pool_size_cents ? { size_cents: v.market.pool_size_cents, first_loss_cents: v.market.first_loss_cents, value_cents: v.pool.last_nav_cents } : null,
+    };
+  }
+
+  /** One company with its last 60 matching days, oldest first. There is one price a day, so nothing finer exists. */
+  async function history(assetId) {
+    const market = await marketFor(assetId);
+    const v = await view(READER, market.id);
+    return {
+      market: publicMarket(assetId, v),
+      days: v.runs.map((r) => ({
+        day: r.day, ask_e4: r.sell_e4, bid_e4: r.buy_e4, match_e4: r.match_e4, month_revenue_cents: r.month_revenue_cents,
+        // Face value traded: between users, and by the pool.
+        users_cents: r.matched_cents, pool_bought_cents: r.pool_bought_cents, pool_sold_cents: r.pool_sold_cents, pool_value_cents: r.pool_nav_cents,
+      })).reverse(),
     };
   }
 
@@ -185,5 +200,5 @@ export function createTrade({ engine, store, beforeAccount = async () => {} }) {
     return engine.post('trader', userId, `/v1/orders/${orderId}/cancel`);
   }
 
-  return { markets, portfolio, quote, placeOrder, submitAsTwin, settleGrant, cancel, listed };
+  return { markets, history, portfolio, quote, placeOrder, submitAsTwin, settleGrant, cancel, listed };
 }

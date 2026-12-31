@@ -16,11 +16,14 @@ mkdirSync(at('vendor'), { recursive: true });
 for (const [dir, repo, commit] of SOURCES) {
   if (!existsSync(at(dir))) run('git', ['clone', '-q', repo, at(dir)]);
   else if (!hasCommit(dir, commit)) run('git', ['fetch', '-q', 'origin'], at(dir));
-  run('git', ['-c', 'advice.detachedHead=false', 'checkout', '-q', commit], at(dir));
+  run('git', ['-c', 'advice.detachedHead=false', 'checkout', '-q', '-f', commit], at(dir)); // -f drops the patch from an earlier run
 }
+// LPs can join after a pool has opened. Remove this patch once the engine's own repository has the change.
+rmSync(at('vendor/pool-engine/migrations/0007_lp_join.sql'), { force: true });
+run('patch', ['-s', '-p1', '-i', at('engine-patch/lp-join.patch')], at('vendor/pool-engine'));
 if (!existsSync(at('vendor/pool-engine/node_modules'))) run('npm', ['ci', '--no-audit', '--no-fund'], at('vendor/pool-engine'));
 
-// The checkout itself is never edited.
+// The page checkout itself is never edited.
 rmSync(at('vendor/page'), { recursive: true, force: true });
 mkdirSync(at('vendor/page'), { recursive: true });
 for (const f of ['markets.js', 'data.js', 'compute.js']) cpSync(at(`vendor/exchange/web/match-v12/${f}`), at(`vendor/page/${f}`));

@@ -3,6 +3,7 @@ import { createCompanies } from './companies.mjs';
 import { createEngine } from './engine.mjs';
 import { createLinks } from './links.mjs';
 import { createGateway } from './server.mjs';
+import { createLp } from './lp.mjs';
 import { createSync } from './sync.mjs';
 import { createTrade } from './trade.mjs';
 import { createTwinOrders } from './twin-orders.mjs';
@@ -18,7 +19,7 @@ export function createApp({ origin, engineUrl, keys, store, lokachat = null, com
   const twinOrders = createTwinOrders({ store, trade, links, pageUrl });
   const companies = companyKey ? createCompanies({ engine: createEngine({ url: engineUrl, keys: { operator: keys.operator, feed: keys.feed } }), simulated: simulatedIds }) : null;
   const sync = createSync({ store, trade, links, pageUrl });
-  const server = createGateway({ origin, store, trade, links, twinOrders, companies, companyKey, simulation, local: makeLocal?.({ simulation }) ?? null, ...rest });
+  const server = createGateway({ origin, store, trade, links, twinOrders, companies, companyKey, lp: createLp({ engine, trade }), simulation, local: makeLocal?.({ simulation }) ?? null, ...rest });
 
   let timer = null;
   let stopped = false;

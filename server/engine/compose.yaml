@@ -35,11 +35,9 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?required}
       VIEWER_PASSWORD: ${VIEWER_PASSWORD:?required}
       ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
-      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-}
-      OPENAI_RISK_ENABLED: ${OPENAI_RISK_ENABLED:-false}
-      OPENAI_MODEL: ${OPENAI_MODEL:-}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      RISK_MODEL_URL: ${RISK_MODEL_URL:-https://api.deepseek.com}
+      RISK_MODEL_NAME: ${RISK_MODEL_NAME:-deepseek-flash}
+      RISK_MODEL_KEY: ${RISK_MODEL_KEY:-}
     command: ["sh","-ec","node scripts/migrate.mjs && exec node src/server.mjs"]
     ports:
       - "127.0.0.1:${ENGINE_PORT:-8080}:8080"

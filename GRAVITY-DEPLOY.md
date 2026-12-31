@@ -66,11 +66,19 @@ curl -sS https://exchange.loka.global/api/trade/markets
 
 ## 5. 开启 AI 风险说明（可选，不影响交易）
 
-1. 编辑 `server/.env`，加一行 `DEEPSEEK_API_KEY=新密钥`。用编辑器填，不要写在命令里，也不要发到聊天里。
-2. 运行 `./start.sh`。
-3. 运行 `docker compose exec -T engine node scripts/explain-risk.mjs`，应该看到每家公司一段中文说明。每家公司请求一次 DeepSeek，会产生少量费用。
+1. 编辑 `server/.env`，加下面三行（有 `DEEPSEEK_API_KEY` 的话删掉，已经不用了）。用编辑器填，不要写在命令里，也不要发到聊天里。
 
-报错时：`RISK_MODEL_DISABLED` 是没填密钥，`RISK_MODEL_KEY_REJECTED` 是密钥不对，`RISK_MODEL_NO_CREDIT` 是余额不足。
+   ```
+   RISK_MODEL_URL=https://api.deepseek.com
+   RISK_MODEL_NAME=deepseek-flash
+   RISK_MODEL_KEY=新密钥
+   ```
+
+   以后换别的模型服务，只改这三行。服务要兼容 OpenAI 的 chat completions 格式。
+2. 运行 `./start.sh`。
+3. 运行 `docker compose exec -T engine node scripts/explain-risk.mjs`，应该看到每家公司一段中文说明。每家公司请求一次模型，会产生少量费用。
+
+报错时：`RISK_MODEL_DISABLED` 是没填密钥，`RISK_MODEL_KEY_REJECTED` 是密钥不对，`RISK_MODEL_NO_CREDIT` 是余额不足，`RISK_MODEL_CHECK_URL_AND_NAME` 是地址或模型名不对。
 
 ## 每天备份
 

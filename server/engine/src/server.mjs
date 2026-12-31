@@ -120,7 +120,7 @@ export function createApp({ db, keys, monitor = null, cutoff = null, admin = {},
             catch(err){if(!['LP_NOT_REGISTERED','MARKET_NOT_OPEN'].includes(err.code))throw err;}
           }
           return send(200,{...state,webhook:!!admin.ALERT_WEBHOOK_URL,
-            model:riskModel(admin)?.name??null});
+            model:riskModel(admin)?.model??null});
         }
         const op=pathname.match(/^\/admin\/([\w-]+)\/(halt|lift-halt|risk-reviews|lp-subscribe|lp-settle|lp-liquidate|risk-explain)$/);
         if(role!=='admin'||req.method!=='POST'||!op||req.headers['x-admin-action']!=='1') return send(403,{});

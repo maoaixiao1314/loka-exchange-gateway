@@ -37,9 +37,9 @@ npm run reset   # 先停掉服务，再清空模拟数据重来
 | 目录 | 内容 |
 | --- | --- |
 | `src/` | 中转服务 |
-| `simulation/` | 模拟公司数据、买卖方和起始资金，本机和测试站用，正式站不用 |
+| `simulation/` | 模拟公司数据、买卖方和起始资金，本机和模拟盘用，真实盘不用 |
 | `product-patch/` | 给产品同事的页面改动和转发文件 |
-| `deploy/` | 测试站的 Docker 文件、启动和备份脚本 |
+| `deploy/` | 模拟盘的 Docker 文件、启动和备份脚本 |
 | `local/` | 只用于本机：引擎、测试账号、模拟 LokaChat |
 | `server/` | 服务器直接运行的完整文件，由 `npm run pack` 生成，不要手改 |
 | `vendor/`、`data/`、`.env.local` | 副本、数据和本机钥匙，不提交 |
@@ -54,14 +54,14 @@ npm run reset   # 先停掉服务，再清空模拟数据重来
 | `POST /api/trade/twin/connect`、`/disconnect`、`/mode`，`GET /callback` | 连接、断开分身，设置自动操作 |
 | `POST /api/trade/proposals/:id/confirm`、`/reject` | 用户确认或拒绝分身的请求 |
 | `GET /api/trade/twin/portfolio`、`POST /api/trade/twin/orders` | 只给 LokaChat 服务器：`Authorization: Bearer <TWIN_SERVICE_KEY>`，`X-Loka-Grant: <grant_id>` |
-| `/api/v2/auth/*`、`GET /api/v2/rounds/account` | 只在本机和测试站，和线上交易所同名同格式 |
+| `/api/v2/auth/*`、`GET /api/v2/rounds/account` | 只在本机，和线上交易所同名同格式 |
 
 用户身份只从登录里取，请求里写别人的账号没有用。
 
 ## 哪些是模拟的
 
 - 每日收入按交易所公开的月收入推算，合约条款、持有人、还款和对手方都是编的，不能当业绩数据。
-- 本机的 LokaChat 是模拟的；测试站接真正的 LokaChat。
+- 本机的 LokaChat 是模拟的；模拟盘接真正的 LokaChat。
 - 每家公司单独有 $50,000 模拟资金，因为引擎按市场分开记账。
 - 页面上的 K 线、盘口、询价流水、资金流和滑点仍是产品页自己生成的演示内容。
 

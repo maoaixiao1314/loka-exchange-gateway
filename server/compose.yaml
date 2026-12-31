@@ -1,4 +1,5 @@
-# Test site: page, gateway, engine and database on one server. Only Caddy is reachable from outside.
+# Simulated trading for exchange.loka.cash: gateway, engine and database on one server.
+# The exchange's site forwards /api/trade/* here. Only Caddy is reachable from outside.
 name: loka-exchange-test
 services:
   db:
@@ -49,12 +50,15 @@ services:
     depends_on:
       engine: { condition: service_healthy }
     environment:
-      PUBLIC_ORIGIN: https://${SITE_DOMAIN:?set SITE_DOMAIN in .env}
-      SIGN_IN: privy
+      # People use the exchange's own site and sign in there.
+      PUBLIC_ORIGIN: ${EXCHANGE_ORIGIN:-https://exchange.loka.cash}
+      EXCHANGE_BACKEND_URL: ${EXCHANGE_ORIGIN:-https://exchange.loka.cash}
+      GATEWAY_HOST: ${SITE_DOMAIN:?set SITE_DOMAIN in .env}
+      EDGE_KEY: ${EDGE_KEY:?run ./start.sh}
+      SIGN_IN: exchange
       SIMULATION: "on"
       SEED_ONLY: ${SEED_ONLY:-off}
       ENGINE_URL: http://engine:8080
-      PRIVY_APP_ID: ${PRIVY_APP_ID:?set PRIVY_APP_ID in .env}
       GATEWAY_SECRET: ${GATEWAY_SECRET:?run ./start.sh}
       TWIN_SERVICE_KEY: ${TWIN_SERVICE_KEY:?run ./start.sh}
       LOKACHAT_URL: ${LOKACHAT_URL:-https://chat.loka.global}
@@ -62,7 +66,7 @@ services:
       LOKACHAT_CLIENT_SECRET: ${LOKACHAT_CLIENT_SECRET:-}
       POOL_ENGINE_TRADER_KEY: ${POOL_ENGINE_TRADER_KEY:?run ./start.sh}
       POOL_ENGINE_TWIN_KEY: ${POOL_ENGINE_TWIN_KEY:?run ./start.sh}
-      # Simulated data and starting cash. A production gateway never gets these two keys.
+      # Simulated data and starting cash. A real-money gateway must never get these two keys.
       POOL_ENGINE_OPERATOR_KEY: ${POOL_ENGINE_OPERATOR_KEY:?run ./start.sh}
       POOL_ENGINE_FEED_KEY: ${POOL_ENGINE_FEED_KEY:?run ./start.sh}
     volumes:

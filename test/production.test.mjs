@@ -26,9 +26,9 @@ test('production asks the exchange who is signed in', async () => {
   assert.equal((await get('/api/trade/portfolio', { Cookie: '__Host-loka_identity=good' })).code, 'SIGN_IN_UNAVAILABLE');
 });
 
-test('production answers only the exchange proxy and has no page, sign-in or test routes', async () => {
+test('a website sign-in counts only through the exchange proxy; there is no page, sign-in or test route', async () => {
   answer = () => [200, { user_id: 'usr_1' }];
-  assert.equal((await get('/api/trade/markets', { 'X-Loka-Edge-Key': 'guess' })).code, 'EDGE_KEY_REQUIRED');
+  assert.equal((await get('/api/trade/portfolio', { 'X-Loka-Edge-Key': 'guess', Cookie: '__Host-loka_identity=good' })).code, 'EDGE_KEY_REQUIRED');
   for (const path of ['/match', '/api/v2/rounds/account', '/api/local/status', '/api/discovery']) assert.equal((await get(path)).status, 404);
   assert.equal((await fetch(`${s.origin}/health`)).status, 200);
 });

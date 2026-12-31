@@ -26,9 +26,8 @@ const keys = { trader: need('POOL_ENGINE_TRADER_KEY'), twin: need('POOL_ENGINE_T
 
 const signIn = need('SIGN_IN');
 if (!['privy', 'exchange'].includes(signIn)) throw new Error('SIGN_IN must be privy or exchange.');
-const production = signIn === 'exchange';
+const viaExchange = signIn === 'exchange'; // the exchange's site forwards requests here and owns the sign-in
 const simulated = env.SIMULATION === 'on';
-if (production && simulated) throw new Error('SIMULATION is only for the test site.');
 
 const lokachat = env.LOKACHAT_CLIENT_SECRET ? createLokaChat({
   url: need('LOKACHAT_URL'), clientId: need('LOKACHAT_CLIENT_ID'), clientSecret: env.LOKACHAT_CLIENT_SECRET, redirectUri: `${origin}/api/trade/twin/callback`,
@@ -45,12 +44,12 @@ if (simulated) {
 const app = createApp({
   origin, engineUrl, keys, store, lokachat, makeSimulation,
   host: env.GATEWAY_HOST || new URL(origin).host,
-  edgeKey: production ? need('EDGE_KEY') : '',
+  edgeKey: viaExchange ? need('EDGE_KEY') : '',
   serviceKey: env.TWIN_SERVICE_KEY || '',
-  identity: production
+  identity: viaExchange
     ? exchangeIdentity({ url: need('EXCHANGE_BACKEND_URL') })
     : sessionIdentity({ store, origin, privy: createPrivy({ appId: need('PRIVY_APP_ID') }) }),
-  page: production ? null : createPage({ webDir: at('page/web'), moduleDir: at('page/match-v12'), upstream: 'https://exchange.loka.cash' }),
+  page: viaExchange ? null : createPage({ webDir: at('page/web'), moduleDir: at('page/match-v12'), upstream: 'https://exchange.loka.cash' }),
 });
 
 if (env.SEED_ONLY === 'on') {
@@ -60,7 +59,7 @@ if (env.SEED_ONLY === 'on') {
   store.close();
   console.log('Simulated markets are ready.');
 } else {
-  app.server.listen(Number(env.PORT || 3000), '0.0.0.0', () => console.log(`Gateway for ${origin} (${production ? 'production' : 'test site'})`));
+  app.server.listen(Number(env.PORT || 3000), '0.0.0.0', () => console.log(`Gateway for ${origin} (${viaExchange ? 'behind the exchange' : 'own page'}, ${simulated ? 'simulated funds' : 'no simulation'})`));
   app.startBackground(30_000);
   let timer;
   if (simulated) {

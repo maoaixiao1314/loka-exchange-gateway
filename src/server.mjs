@@ -39,7 +39,8 @@ function createLimiter(max) {
 /**
  * origin:     the address people see, e.g. https://exchange.loka.cash; form posts must come from it
  * host:       the address this service itself answers on, when a proxy forwards to another name
- * edgeKey:    when set, only a proxy that knows it may call this service
+ * edgeKey:    when set, requests that rely on a website's sign-in must come through a proxy that knows it.
+ *             Prices are public, and callers with their own credential (LokaChat now, others later) need no website.
  * serviceKey: lets the LokaChat server act for Twins that users connected
  * page, simulation, local: optional parts that a production service does not have
  */
@@ -83,6 +84,7 @@ export function createGateway({
     if (['GET /api/trade/twin/portfolio', 'POST /api/trade/twin/orders'].includes(route)) return twinApi(req, route);
     if (route === 'GET /api/trade/markets') return { markets: await trade.markets() };
     if (route === 'GET /api/discovery' && page) return page.discovery();
+    if (edgeKey && !sameKey(req.headers['x-loka-edge-key'], edgeKey)) throw new HttpError(403, 'EDGE_KEY_REQUIRED');
 
     let body = {};
     if (req.method === 'POST') {
@@ -156,7 +158,6 @@ export function createGateway({
       if (req.url === '/health') return json(200, { ok: true });
       // Refuse other host names, so another website cannot reach this service through DNS tricks.
       if (req.headers.host !== host) throw new HttpError(421, 'WRONG_HOST', `Open ${origin}/match`);
-      if (edgeKey && !sameKey(req.headers['x-loka-edge-key'], edgeKey)) throw new HttpError(403, 'EDGE_KEY_REQUIRED');
       const url = new URL(req.url, origin);
       if (url.pathname.startsWith('/api/')) {
         const data = await api(req, res, url);

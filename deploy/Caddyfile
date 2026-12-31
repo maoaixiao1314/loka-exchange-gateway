@@ -1,0 +1,10 @@
+{$SITE_DOMAIN} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Robots-Tag "noindex, nofollow"
+		X-Frame-Options DENY
+		-Server
+	}
+	reverse_proxy gateway:3000
+}

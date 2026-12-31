@@ -1,0 +1,54 @@
+name: loka-pool
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: loka
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:?generate .env.docker}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?generate .env.docker}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/init.sh:/docker-entrypoint-initdb.d/10-engine.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d loka"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  engine:
+    build: .
+    init: true
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://engine:${APP_DB_PASSWORD:?generate .env.docker}@db:5432/loka
+      POOL_ENGINE_OPERATOR_KEY: ${POOL_ENGINE_OPERATOR_KEY:?required}
+      POOL_ENGINE_RISK_KEY: ${POOL_ENGINE_RISK_KEY:?required}
+      POOL_ENGINE_TRADER_KEY: ${POOL_ENGINE_TRADER_KEY:?required}
+      POOL_ENGINE_METRICS_KEY: ${POOL_ENGINE_METRICS_KEY:-}
+      POOL_ENGINE_FEED_KEY: ${POOL_ENGINE_FEED_KEY:-}
+      POOL_ENGINE_TWIN_KEY: ${POOL_ENGINE_TWIN_KEY:-}
+      POOL_ENGINE_CUTOFF_UTC: ${POOL_ENGINE_CUTOFF_UTC-09:00}
+      POOL_ENGINE_RISK_AGENT: ${POOL_ENGINE_RISK_AGENT:-shadow}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?required}
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD:?required}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      OPENAI_RISK_ENABLED: ${OPENAI_RISK_ENABLED:-false}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    command: ["sh","-ec","node scripts/migrate.mjs && exec node src/server.mjs"]
+    ports:
+      - "127.0.0.1:${ENGINE_PORT:-8080}:8080"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+volumes:
+  pgdata:

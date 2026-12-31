@@ -1,0 +1,8 @@
+vendor/
+/data/
+.env
+.env.local
+.seeded
+backups/
+backup.log
+.DS_Store

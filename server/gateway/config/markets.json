@@ -1,0 +1,6 @@
+[
+  { "asset_id": "pingo.ai", "name": "Pingo", "monthly_revenue_usd": 200000, "months_unpaid": 8 },
+  { "asset_id": "sembly.ai", "name": "Sembly AI", "monthly_revenue_usd": 143000, "months_unpaid": 10 },
+  { "asset_id": "moltsets.com", "name": "MoltSets", "monthly_revenue_usd": 131713, "months_unpaid": 10 },
+  { "asset_id": "gojiberry.ai", "name": "Gojiberry AI", "monthly_revenue_usd": 112000, "months_unpaid": 9 }
+]

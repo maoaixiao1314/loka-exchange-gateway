@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loka · 交易引擎</title>
+<link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
+</head>
+<body>
+<aside>
+<div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" fill="none"><path d="M2 23L18 32L34 23L34 28L18 37L2 28Z" fill="#92b9ff"/><path d="M2 15L18 24L34 15V21L18 30L2 21Z" fill="#6197ff"/><path d="M2 10L18 1L34 10L18 19Z" fill="#245efa"/></svg>Loka</div>
+<nav></nav>
+<div class="bottom"><div class="health"></div><button data-act="help"><i style="--i:url(/icons/book-open.svg)"></i>使用说明</button></div>
+</aside>
+<div id="shell">
+<header><button aria-label="切换导航" data-act="menu"><i style="--i:url(/icons/panel-left.svg)"></i></button><span class="sep"></span>交易引擎 <span class="muted">/</span> <b id="crumb">运行总览</b><span class="space"></span><span class="sim"><i style="--i:url(/icons/flask-conical.svg)"></i>模拟环境</span><button data-act="reset"><i style="--i:url(/icons/rotate-ccw.svg)"></i>重置演示</button></header>
+<main><div class="empty">正在读取模拟账本…</div></main>
+</div>
+<dialog><div id="modal"></div></dialog>
+<div id="toast" role="status"></div>
+</body></html>

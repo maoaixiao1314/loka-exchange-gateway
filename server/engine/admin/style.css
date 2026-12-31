@@ -1,0 +1,14 @@
+*{box-sizing:border-box}body{margin:0;color:#1c2b43;background:#f4f7fc;font:14px/1.6 -apple-system,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+header,.row,nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}header{background:#111e39;color:white;padding:14px 5%}strong{font-size:24px;letter-spacing:-1px}small{margin-left:auto;color:#b2c6e8}em{font:12px sans-serif;padding:4px 9px;border-radius:6px;color:#a8cbff;background:#24385e}
+main{max-width:1320px;margin:auto;padding:25px 4%}h1{margin:0 auto 0 0;font-size:24px}h2{font-size:17px}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:14px;margin:20px 0}
+#stats div,article{background:white;border:1px solid #dfe6ef;border-radius:13px;padding:20px;min-width:0}
+#stats div{color:#657893}b{display:block;font-size:23px;color:#13223d}
+nav{gap:4px;margin:22px 0 12px}button,select{cursor:pointer;border:1px solid #dce4ed;font:inherit;padding:7px 14px;color:#375079;background:white;border-radius:8px;max-width:100%}
+nav button{background:transparent;border:0}.on,button:hover{background:#275df3;color:white}button:disabled{opacity:.4}article{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:left}
+td,th{padding:11px 16px;border-bottom:1px solid #e8edf5}th{background:#f5f8fd;font-weight:500;color:#546884}
+td:last-child{white-space:normal;min-width:130px;overflow-wrap:anywhere}p{color:#576a85}.alert,#message:not(:empty){background:#fff1dc;color:#89471a;border-radius:8px;padding:12px;margin:14px 0;white-space:pre-wrap}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;background:#f4f7fc;border-radius:10px;padding:14px 20px;color:#526984}
+.summary b{font-size:19px}.summary div:last-child b,.green{color:#008675}.blue{color:#285de6}
+#day{flex:1;min-width:90px;accent-color:#285de6}#plot svg{display:block;fill:#61728a;font-size:13px}#plot rect{cursor:pointer}
+.story{padding:14px 18px;border-left:3px solid #285de6;background:#f0f6ff;line-height:2;margin:16px 0}.story strong{font-size:16px;letter-spacing:0}

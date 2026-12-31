@@ -1,0 +1,28 @@
+{
+  "name": "loka-pool-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Daily pricing, matching and liquidity pool engine for the Loka Cash Flow Exchange. Simulated funds only.",
+  "engines": {
+    "node": ">=20.6"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "migrate": "node scripts/migrate.mjs",
+    "mode": "node scripts/set-mode.mjs",
+    "demo": "node scripts/demo.mjs",
+    "demo:lp": "node scripts/demo-lp.mjs",
+    "demo:month": "node scripts/seed-month.mjs --preview",
+    "demo:risk": "node scripts/demo-risk.mjs",
+    "test": "node --test test/*.test.mjs",
+    "dashboard": "node scripts/dashboard.mjs"
+  },
+  "dependencies": {
+    "lucide-static": "^1.97.0",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
+  }
+}

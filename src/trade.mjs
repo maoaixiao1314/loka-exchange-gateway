@@ -60,7 +60,7 @@ export function createTrade({ engine, store, beforeAccount = async () => {} }) {
       months_to_repay: run?.months_to_repay ?? null,
       month_revenue_cents: run?.month_revenue_cents ?? null,
       trust_e4: v.market.trust_e4,
-      pool: v.market.pool_size_cents ? { size_cents: v.market.pool_size_cents, first_loss_cents: v.market.first_loss_cents, value_cents: v.pool.last_nav_cents } : null,
+      pool: v.market.pool_size_cents ? { size_cents: v.market.pool_size_cents, first_loss_cents: v.market.first_loss_cents, value_cents: v.pool.current_nav_cents ?? null } : null,
     };
   }
 

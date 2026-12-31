@@ -540,23 +540,33 @@ export async function listMarkets(db, principal) {
 /** Market data plus the calling account's own position and orders, never anyone else's. */
 export async function getMarketView(db, principal, marketId) {
   requirePermission(principal, 'read');
+  return withTransaction(db, async client => {
+    await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+    return readMarketSnapshot(client, principal, marketId);
+  });
+}
+
+async function readMarketSnapshot(db, principal, marketId) {
   await assertEnabled(db);
   const m = await getMarket(db, marketId);
-  const [runs, halt, mine, held, orders, poolAcct] = await Promise.all([
-    db.query(`SELECT ${RUN_COLUMNS} FROM pool_runs WHERE market_id = $1 ORDER BY day DESC LIMIT 60`, [m.id]),
-    db.query('SELECT source, raised_at FROM pool_halts WHERE market_id = $1 AND lifted_at IS NULL', [m.id]),
-    db.query('SELECT cash_cents, face_cents FROM pool_accounts WHERE market_id = $1 AND account_key = $2', [m.id, principal.actorId]),
-    db.query("SELECT amount_cents, release_on::text AS release_on FROM pool_holdbacks WHERE market_id = $1 AND account_key = $2 AND status = 'held' ORDER BY release_on", [m.id, principal.actorId]),
-    db.query(`SELECT ${orderView} FROM pool_orders WHERE market_id = $1 AND account_id = $2 ORDER BY seq DESC LIMIT 50`, [m.id, principal.actorId]),
-    db.query('SELECT cash_cents, face_cents FROM pool_accounts WHERE market_id = $1 AND account_key = $2', [m.id, POOL]),
-  ]);
+  const runs = await db.query(`SELECT ${RUN_COLUMNS} FROM pool_runs WHERE market_id = $1 ORDER BY day DESC LIMIT 60`, [m.id]);
+  const halt = await db.query('SELECT source, raised_at FROM pool_halts WHERE market_id = $1 AND lifted_at IS NULL', [m.id]);
+  const mine = await db.query('SELECT cash_cents, face_cents FROM pool_accounts WHERE market_id = $1 AND account_key = $2', [m.id, principal.actorId]);
+  const held = await db.query("SELECT amount_cents, release_on::text AS release_on FROM pool_holdbacks WHERE market_id = $1 AND account_key = $2 AND status = 'held' ORDER BY release_on", [m.id, principal.actorId]);
+  const orders = await db.query(`SELECT ${orderView} FROM pool_orders WHERE market_id = $1 AND account_id = $2 ORDER BY seq DESC LIMIT 50`, [m.id, principal.actorId]);
+  const poolAcct = await db.query('SELECT cash_cents, face_cents FROM pool_accounts WHERE market_id = $1 AND account_key = $2', [m.id, POOL]);
   const last = runs.rows[0];
+  const account = poolAcct.rows[0];
+  const nav = lp.currentNav(m, { held: m.pool_held_cents, accounts: {
+    [POOL]: { cash: account.cash_cents, face: account.face_cents },
+  } }, last);
   return {
     market: m,
     halt: halt.rows[0] ?? null,
     pool: {
       ...poolAcct.rows[0],
       last_nav_cents: last?.pool_nav_cents ?? null,
+      current_nav_cents: nav,
       loss_split: last?.pool_nav_cents == null ? null : splitLoss(last.pool_nav_cents,
         m.pool_size_cents + Number((await db.query(
           'SELECT COALESCE(SUM(units),0) AS n FROM lp_payments WHERE market_id=$1 AND day >= $2',

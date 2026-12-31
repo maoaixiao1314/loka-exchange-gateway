@@ -52,3 +52,12 @@ test('monitor sends a sanitized database failure alert via mock HTTPS',async()=>
  assert.deepEqual(sent[0].counts,{database_error:1});
  assert.ok(!JSON.stringify(sent).includes('secret text'));
 });
+
+test('Compose must not choose a provider for a standalone model key', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const compose = await readFile(new URL('../compose.yaml', import.meta.url), 'utf8');
+  for (const field of ['URL', 'NAME', 'KEY']) {
+    const key = 'RISK_MODEL_' + field;
+    assert.ok(compose.split('\n').some(line => line.trim() === key + ': ${' + key + ':-}'));
+  }
+});

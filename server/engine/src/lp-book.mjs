@@ -97,6 +97,13 @@ export async function register(client, market, book, data) {
   return { idempotent: false };
 }
 
+// A repayment invalidates the previous inventory price until the next auction.
+export function currentNav(m, state, mark) {
+  if (m.status === 'closed') return state.accounts[POOL].cash - state.held;
+  if (m.status !== 'open' || mark?.buy_e4 == null || mark.unpaid_cents !== m.unpaid_cents) return null;
+  return poolNav(state, mark.buy_e4);
+}
+
 export async function valuation(client, m, state, book, queue = book.queue) {
   const { rows: [mark] } = await client.query(
     `SELECT r.buy_e4,r.unpaid_cents,r.day::text AS day,
@@ -106,12 +113,13 @@ export async function valuation(client, m, state, book, queue = book.queue) {
      FROM (SELECT $1::text AS market_id) x LEFT JOIN pool_runs r
        ON r.market_id=x.market_id AND r.day=$2::date`, [m.id, m.last_run_day]);
   const closed = m.status === 'closed';
-  if (!closed && (m.status !== 'open' || mark.buy_e4 == null || mark.unpaid_cents !== m.unpaid_cents)) return null;
+  const nav = currentNav(m, state, mark);
+  if (nav == null) return null;
   const cash = state.accounts[POOL].cash - state.held;
   return { as_of: closed ? null : mark.day, ...previewLp({
     size: state.poolSize, openingSize: closed ? 0 : book.openingSize || state.poolSize,
     junior: m.first_loss_cents, raised: m.raised_cents,
-    nav: closed ? cash : poolNav(state, mark.buy_e4), freeCash: cash,
+    nav, freeCash: cash,
     halted: mark.halted, reconciled: closed || mark.reconciled, queue,
   }) };
 }

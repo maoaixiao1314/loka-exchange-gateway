@@ -11,3 +11,13 @@ test('the deployed engine is the pinned engine', () => {
     for (const f of files('server/engine')) assert.equal(readFileSync(at('server/engine') + f, 'utf8'), readFileSync(at('vendor/pool-engine') + f, 'utf8'), f);
   }
 });
+
+test('both deployment manifests leave model settings empty until explicitly configured', () => {
+  for (const file of ['deploy/compose.yaml', 'server/compose.yaml']) {
+    const lines = readFileSync(at(file), 'utf8').split('\n').map(line => line.trim());
+    for (const field of ['URL', 'NAME', 'KEY']) {
+      const key = 'RISK_MODEL_' + field;
+      assert.ok(lines.includes(key + ': ${' + key + ':-}'), file + ' ' + key);
+    }
+  }
+});

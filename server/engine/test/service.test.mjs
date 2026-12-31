@@ -527,6 +527,25 @@ test('subscriptions at NAV preserve old gains and close-out is final',async t=>{
   await consistent();
 });
 
+test('market NAV follows LP cash movements and rejects stale repayment marks', async t => {
+  const {call,base,operator,ann,run,order}=await setup(t);
+  const post=(action,body)=>call(operator,'POST',base+'/'+action,body);
+  const view=async()=> (await call(operator,'GET',base)).pool;
+  await post('lp-register',lpFunding);
+  await post('reconcile',december);
+  assert.equal((await view()).current_nav_cents,null);
+  await order(ann,'sell',50000,7000);
+  await run();
+  const before=await view();
+  await post('lp-subscribe',{account_id:'newcomer',amount_cents:500000,client_key:'join'});
+  const after=await view();
+  assert.equal(after.current_nav_cents,before.current_nav_cents+500000);
+  assert.equal(after.current_nav_cents,(await post('lp-preview',{})).nav_cents);
+  assert.equal(after.last_nav_cents,before.last_nav_cents);
+  await post('reconcile',{period:'2026-07',paid:true,amount_cents:10000});
+  assert.equal((await view()).current_nav_cents,null);
+});
+
 test('a new senior LP joins an open pool at NAV, redeems, and registration stays repeatable',async t=>{
   const {call,base,operator,run,consistent}=await setup(t);
   const post=(a,b,status)=>call(operator,'POST',base+'/'+a,b,status);

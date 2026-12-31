@@ -4,7 +4,7 @@ import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { at } from './env.mjs';
 
 const SOURCES = [
-  ['vendor/pool-engine', process.env.ENGINE_REPO || 'https://github.com/loka-network/loka-pool-engine.git', '16e7a9b'],
+  ['vendor/pool-engine', process.env.ENGINE_REPO || 'https://github.com/loka-network/loka-pool-engine.git', 'd3b2959'],
   ['vendor/exchange', process.env.EXCHANGE_REPO || 'https://github.com/YingHe-CMYK/loka-exchange-storage.git', '6f8e2aa'],
 ];
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: 'inherit' });

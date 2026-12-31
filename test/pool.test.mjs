@@ -26,6 +26,12 @@ async function person(account) {
   return { ...c, lp: async () => (await c.get('/api/trade/lp')).pools.find((p) => p.asset_id === 'acme.dev') };
 }
 const revenue = (d) => report('POST', '/acme.dev/revenue', { day: d, source: 'stripe', currency: 'USD', verified: true, amount_cents: 600_000 });
+async function checkPublicNav(expected) {
+  const { markets } = await s.client().get('/api/trade/markets');
+  const publicPool = markets.find(m => m.asset_id === 'acme.dev').pool;
+  assert.equal(publicPool.value_cents, expected);
+  assert.equal(publicPool.value_cents, (await report('GET', '/acme.dev/pool')).pool.value_cents);
+}
 async function nextDay() {
   day = addDays(day, 1);
   assert.equal((await revenue(day)).http, 200);
@@ -72,8 +78,10 @@ test('someone new joins an open pool; the money is split 80/20 and a repeat coun
   await op('run', { day });
   assert.equal((await report('GET', '/acme.dev/pool')).pool.blocked, null);
   assert.equal(await b.lp(), undefined);
+  await checkPublicNav(6_000_000);
   const joined = await report('POST', '/acme.dev/pool/deposits', deposit);
   assert.equal(joined.http, 200, JSON.stringify(joined));
+  await checkPublicNav(7_000_000);
   assert.equal(joined.lp_pays_cents + joined.loka_pays_cents, 1_000_000);
   assert.deepEqual([joined.lp_pays_cents, joined.repeated], [800_000, false]);
   assert.equal((await report('POST', '/acme.dev/pool/deposits', deposit)).repeated, true);
@@ -105,6 +113,7 @@ test('an LP leaves in part, is paid at the next matching, and nobody else can ac
   assert.deepEqual([left.units, left.waiting_units, left.requests[0].status], [1_000_000, 0, 'paid']);
   assert.equal(await cash(b) - before, left.received_cents);
   assert.ok(left.received_cents >= 600_000);
+  await checkPublicNav(8_000_000 - left.received_cents);
   assert.deepEqual((await a.lp()).requests, []);
   assert.deepEqual(await verifyMarket(s.engineDb, path.split('/').pop()), { ok: true, problems: [] });
 });

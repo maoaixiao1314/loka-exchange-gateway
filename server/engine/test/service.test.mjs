@@ -527,6 +527,27 @@ test('subscriptions at NAV preserve old gains and close-out is final',async t=>{
   await consistent();
 });
 
+test('a new senior LP joins an open pool at NAV, redeems, and registration stays repeatable',async t=>{
+  const {call,base,operator,run,consistent}=await setup(t);
+  const post=(a,b,status)=>call(operator,'POST',base+'/'+a,b,status);
+  await post('lp-register',lpFunding);
+  await post('reconcile',december);
+  await run();
+  const join={account_id:'newcomer',amount_cents:500000,client_key:'join'};
+  const issued=await post('lp-subscribe',join);
+  assert.equal(issued.joined,true);
+  assert.equal(issued.allocations.find(a=>a.account_id==='newcomer').units,issued.units-issued.junior_units);
+  assert.ok((await post('lp-subscribe',join)).idempotent);
+  assert.equal((await post('lp-subscribe',{...join,client_key:'more'})).joined,false);
+  await post('lp-register',lpFunding); // the opening cohort is unchanged
+  await post('lp-subscribe',{...join,account_id:'pool',client_key:'bad'},400);
+  await call({role:'trader',id:'newcomer'},'POST',base+'/lp-redeem',{units:10000,client_key:'leave'});
+  const paid=await post('lp-settle',{client_key:'batch'});
+  assert.equal(paid.payments.length,1);
+  assert.ok(paid.payments[0].paid_cents>=10000);
+  await consistent();
+});
+
 test('default resolution requires explicit pool recovery and absorbs loss in junior first',async t=>{
   const {call,base,operator,ann,run,order,consistent}=await setup(t);
   const post=(a,b,status)=>call(operator,'POST',base+'/'+a,b,status);

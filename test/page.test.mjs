@@ -6,15 +6,26 @@ import { createPage } from '../src/page.mjs';
 const { withEnginePrices, toLedger } = await import('../vendor/page/engine-client.js');
 const { computePoolPricing, normalizeDiscoveryProject } = await import('../vendor/page/data.js');
 
-test('the page formula shows the engine price', () => {
+test('the page shows the engine price as it is', () => {
   const project = normalizeDiscoveryProject({ domain: 'pingo.ai', name: 'Pingo', mrr: 200000 });
-  for (const [ask, months] of [[9227, 8.02], [9044, 10], [8713, 13.37], [9900, 1.04]]) {
-    const [p] = withEnginePrices([project], [{ asset_id: 'pingo.ai', ask_e4: ask, months_to_repay: months }]);
+  for (const [ask, bid, months] of [[9227, 8514, 8.02], [9044, 8179, 10], [9703, 9000, 13.37]]) {
+    const [p] = withEnginePrices([project], [{ asset_id: 'pingo.ai', ask_e4: ask, bid_e4: bid, months_to_repay: months, trust_e4: 9900 }]);
     const price = computePoolPricing(p, 1);
-    assert.ok(Math.abs(price.buyPer1000 - ask / 10) <= 0.6, `${price.buyPer1000} vs ${ask}`);
+    assert.deepEqual([price.quoted, price.buyPer1000, price.sellPer1000], [true, ask / 10, bid / 10]);
     assert.equal(p.mrr, 200000);
+    assert.ok(computePoolPricing(p, 0.7).buyPer1000 < price.buyPer1000); // a stress test still uses the formula
   }
+  const [waiting] = withEnginePrices([project], [{ asset_id: 'pingo.ai', ask_e4: null, bid_e4: null, months_to_repay: null }]);
+  assert.deepEqual([waiting.engineListed, computePoolPricing(waiting, 1).quoted], [true, false]);
   assert.equal(withEnginePrices([project], [])[0].engineListed, false);
+});
+
+test('a sale shows what arrived and what the pool held back', () => {
+  const order = { id: '1', asset_id: 'pingo.ai', asset_name: 'Pingo', side: 'sell', face_cents: 200000, filled_cents: 200000, limit_e4: 8000, status: 'filled', run_day: '2026-12-01', created_at: new Date(),
+    fills: [{ cash_cents: 90000, holdback_cents: 0 }, { cash_cents: 80000, holdback_cents: 12000 }] };
+  const [f] = toLedger({ markets: [], orders: [order] }, false).fills;
+  assert.deepEqual([f.notionalUsd, f.receivedUsd, f.heldUsd], [1700, 1580, 120]);
+  assert.equal(toLedger({ markets: [], orders: [{ ...order, side: 'buy' }] }, false).fills[0].heldUsd, 0); // the seller's holdback is not the buyer's
 });
 
 test('waiting orders are not shown as fills', () => {

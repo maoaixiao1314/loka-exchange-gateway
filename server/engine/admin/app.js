@@ -25,7 +25,7 @@ function draw(){
  ()=>table(['交易日','影子建议','依据','复核结论','操作'],risk.map(r=>[esc(r.day),esc(r.prediction.recommendation),esc(r.prediction.evidence.join(', ')),esc(r.finding),(!r.finding?btn('risk-reviews:'+r.day,'复核'):'')+btn('risk-explain:'+r.day,'模型解读')])),
  ()=>!lp?'<p>尚未登记出资。</p>':table(['账户','层级','追加出资','持有份额','排队中','累计兑付','权益'],lp.accounts.map(a=>[esc(a.account_id),a.tranche,usd(a.additional_cents||0),num(a.units),num(a.locked_units),usd(a.paid_cents),usd(a.equity_cents)]))+'<p>当前为模拟资金。追加金额含 Loka 配套出资，最终清算会结清全部 LP 权益。</p>'+(lp.liquidated?'已完成清算':btn('lp-subscribe','追加出资')+btn('lp-settle','结算队列')+(['defaulted','closed'].includes(p.status)?btn('lp-liquidate','最终清算'):'')),
  ()=>table(['时间','操作者','事件','记录'],audit.map(a=>[showTime(a.created_at),esc(a.actor_id),esc(a.action),esc(JSON.stringify(a.details))])),
- ()=>table(['项目','当前值'],[['引擎模式',stats.mode],['UTC 截单时间',data.cutoff||'手动模式'],['告警通知',data.webhook?'已配置 Webhook':'仅日志'],['模型解读',data.model?'已配置':'关闭'],['模拟钱包','外部划转关闭'],['数据库','PostgreSQL']])+'<p>配置由部署环境管理，变更后重启服务。</p>'
+ ()=>table(['项目','当前值'],[['引擎模式',stats.mode],['UTC 截单时间',data.cutoff||'手动模式'],['告警通知',data.webhook?'已配置 Webhook':'仅日志'],['模型解读',data.model?'已配置 '+esc(data.model):'关闭'],['模拟钱包','外部划转关闭'],['数据库','PostgreSQL']])+'<p>配置由部署环境管理，变更后重启服务。</p>'
  ];
  $('article').innerHTML=(warnings.length?'<div class="alert">全局提醒　'+warnings.join('　')+'</div>':'')+
  '<div class="row"><h2>'+tabs[tab]+'</h2>'+esc(p.status)+'　'+(p.reason?esc(p.reason)+btn('lift-halt','解除暂停'):btn('halt','暂停底池'))+'</div>'+content[tab]();
@@ -48,7 +48,7 @@ async function load(action){
      if(!value?.trim())return;
      body.recovery_cents=Math.round(Number(value)*100);
    }
-   if(Object.values(body).includes(null)||!confirm('确认执行 '+name+'？'+(name==='risk-explain'?'将向 OpenAI 发送汇总指标并产生 API 费用。':'')+'\n'+JSON.stringify(body)))return;
+   if(Object.values(body).includes(null)||!confirm('确认执行 '+name+'？'+(name==='risk-explain'?'将向 '+(data.model||'模型服务')+' 发送汇总指标并产生 API 费用。':'')+'\n'+JSON.stringify(body)))return;
    const res=await fetch('/admin/'+data.pool.id+'/'+name,{method:'POST',headers:{'X-Admin-Action':'1','Content-Type':'application/json'},body:JSON.stringify(body)});
    const value=await res.json();
    if(!res.ok)throw Error(value.code||'请求被拒绝');

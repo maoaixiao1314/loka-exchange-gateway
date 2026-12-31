@@ -64,6 +64,14 @@ curl -sS https://exchange.loka.global/api/trade/markets
    - `LOKA_OPEN_CLIENTS_JSON` 里：`client_secret` = 新的 `LOKACHAT_CLIENT_SECRET`，`redirect_uris` = `["https://exchange.loka.cash/api/trade/twin/callback"]`
 3. 在分身仓库运行 `docker compose -f infra/docker-compose.yml up -d twin`。
 
+## 5. 开启 AI 风险说明（可选，不影响交易）
+
+1. 编辑 `server/.env`，加一行 `DEEPSEEK_API_KEY=新密钥`。用编辑器填，不要写在命令里，也不要发到聊天里。
+2. 运行 `./start.sh`。
+3. 运行 `docker compose exec -T engine node scripts/explain-risk.mjs`，应该看到每家公司一段中文说明。每家公司请求一次 DeepSeek，会产生少量费用。
+
+报错时：`RISK_MODEL_DISABLED` 是没填密钥，`RISK_MODEL_KEY_REJECTED` 是密钥不对，`RISK_MODEL_NO_CREDIT` 是余额不足。
+
 ## 每天备份
 
 用 `crontab -e` 加一行（路径换成实际位置），并定期把 `backups/` 复制到另一台机器：

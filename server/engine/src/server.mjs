@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { adminRole, adminSnapshot, startAlerts, telemetry } from './operations.mjs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
-import { explainRisk } from './integrations.mjs';
+import { explainRisk, riskModel } from './integrations.mjs';
 import { authenticate, loadKeys, requirePermission } from './auth.mjs';
 import { openDatabase } from './db.mjs';
 import { ApiError } from './errors.mjs';
@@ -120,7 +120,7 @@ export function createApp({ db, keys, monitor = null, cutoff = null, admin = {},
             catch(err){if(!['LP_NOT_REGISTERED','MARKET_NOT_OPEN'].includes(err.code))throw err;}
           }
           return send(200,{...state,webhook:!!admin.ALERT_WEBHOOK_URL,
-            model:!!(admin.OPENAI_RISK_ENABLED==='true'&&admin.OPENAI_MODEL&&admin.OPENAI_API_KEY)});
+            model:riskModel(admin)?.name??null});
         }
         const op=pathname.match(/^\/admin\/([\w-]+)\/(halt|lift-halt|risk-reviews|lp-subscribe|lp-settle|lp-liquidate|risk-explain)$/);
         if(role!=='admin'||req.method!=='POST'||!op||req.headers['x-admin-action']!=='1') return send(403,{});

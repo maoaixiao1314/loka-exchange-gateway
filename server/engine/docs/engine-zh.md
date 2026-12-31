@@ -44,7 +44,7 @@ flowchart TB
   Service --> LP["LP 估值、赎回和清算"]
   Service --> Shadow["影子风险预测与证据"]
   Service --> DB[("PostgreSQL")]
-  API -.-> Explain["OpenAI · 按需解释"]
+  API -.-> Explain["DeepSeek 或 OpenAI · 按需解释"]
   Ops["指标与告警"] --> DB
   Ops -.-> Hook["HTTPS 通知接收方"]
   WalletAdapter["独立钱包适配器 · 尚未接入交易"] -.-> Wallet["外部钱包"]
@@ -175,7 +175,7 @@ stateDiagram-v2
 | 撮合与做市模块 | 订单、余额、合同、收入、限额 | 计算报价、配对、底池成交与记账结果 | 即兴改变规则、借用不存在的库存 |
 | 基线风控 | 7 日和 30 日收入 | 触发底池暂停 | 修改买卖价、解除暂停 |
 | 影子风控 Agent | 经营信号、卖压、回款和收入历史 | 保存证据、分数和复核建议 | 自动停池、改价、下单、划款 |
-| 可选 OpenAI 解读 | 校验通过的聚合风险报告 | 按运营请求生成中文说明 | 直接访问钱包、批准交易、修改风险策略 |
+| 可选大模型解读 | 校验通过的聚合风险报告 | 按运营请求生成中文说明 | 直接访问钱包、批准交易、修改风险策略 |
 | 人工运营 | 账本、报告、复核意见 | 按权限暂停、解除、声明违约、结算 | 通过复核意见直接改写历史预测 |
 
 ### 5.1 AI 分身怎样代用户提交一笔订单
@@ -232,7 +232,7 @@ sequenceDiagram
 
 **可追溯性。** 每市场每天记录输入、版本、预测和 SHA-256 摘要，查询时重新核对。摘要用于发现内容漂移，不提供独立时间证明。人工可追加一次 confirm、dismiss 或 investigate 及说明。复核与暂停是独立动作。运行 npm run demo:risk 可查看提前预警、仅收入变化、无预兆漏付、健康企业和误报案例。回放分别统计提前 10 至 30 天预警、误报日、漏报和弃权。合成场景只能验证流程，正式评估要使用带有当时可见时间戳的独立历史样本。
 
-**大模型。** OPENAI_RISK_ENABLED 默认关闭。启用还需服务端项目密钥和支持 Responses API 的模型名。运营人员请求 risk-explain 时，选择最近 90 份报告中指定日期、摘要校验通过的记录。仅发送经营指标、卖家数量与集中度、近期漏付标志、基线和预测证据等汇总内容。设置 store=false、15 秒超时，失败返回不可用，不影响日批次。实际数据外发需另行批准。关闭 POOL_ENGINE_RISK_AGENT 只需设为 off，不会关闭基线规则。
+**大模型。** 默认关闭。设置 DEEPSEEK_API_KEY 后使用 DeepSeek，默认模型 deepseek-flash，可用 DEEPSEEK_MODEL 更换。也可以用 OpenAI：设置 OPENAI_RISK_ENABLED=true、密钥和支持 Responses API 的模型名。两者都设置时用 DeepSeek。在服务器上运行 `node scripts/explain-risk.mjs` 可解释各公司最新报告。运营人员请求 risk-explain 时，选择最近 90 份报告中指定日期、摘要校验通过的记录。仅发送经营指标、卖家数量与集中度、近期漏付标志、基线和预测证据等汇总内容。30 秒超时，OpenAI 请求另设 store=false，失败返回不可用，不影响日批次。实际数据外发需另行批准。关闭 POOL_ENGINE_RISK_AGENT 只需设为 off，不会关闭基线规则。
 
 ## 6. 接口分工和账本
 

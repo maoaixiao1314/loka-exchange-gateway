@@ -6,6 +6,7 @@ Start with a single company and de-identified fixtures. No paid external feed is
 |---|---|---|
 | First | Exchange product team | Internal round, reconciliation, investment and incident records. No external subscription. |
 | First | Company billing provider, e.g. [Stripe keys](https://docs.stripe.com/keys) | Company-authorized read-only payments, refunds, subscriptions and cancellation history or signed daily export. [Fees](https://stripe.com/pricing) depend on region and products. No standalone data purchase planned. |
+| Optional | [DeepSeek API](https://api-docs.deepseek.com/) | API key for risk commentary. Billed by model and tokens. Receives aggregate indicators only. |
 | Optional | [OpenAI API](https://developers.openai.com/api/docs/pricing) | Project API key and Responses-compatible model for commentary. Usage billed by model and tokens. Set spending alerts. |
 | Later | [Plaid](https://plaid.com/pricing/) | Authorized bank transactions for settlement reconciliation. Limited US/Canada trial, confirm production pricing and geography. |
 | Later | [NewsAPI](https://newsapi.org/pricing) | News leads only. Developer tier for development/testing, 100 requests/day with 24h delay. Business listed at USD 449/month. Check [terms](https://newsapi.org/terms) before use. |

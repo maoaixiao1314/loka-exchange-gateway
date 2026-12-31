@@ -32,6 +32,9 @@ services:
       POOL_ENGINE_TWIN_KEY: ${POOL_ENGINE_TWIN_KEY:?run ./start.sh}
       POOL_ENGINE_CUTOFF_UTC: ${POOL_ENGINE_CUTOFF_UTC-09:00}
       POOL_ENGINE_RISK_AGENT: shadow
+      # Optional. With a key, `node scripts/explain-risk.mjs` in this container explains the latest risk reports.
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-}
     command: ["sh", "-ec", "node scripts/migrate.mjs && exec node src/server.mjs"]
     read_only: true
     cap_drop: [ALL]

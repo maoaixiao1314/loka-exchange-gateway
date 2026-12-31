@@ -4,14 +4,16 @@ import { HttpError } from './errors.mjs';
 
 const MAX_BODY_BYTES = 40_000;
 const WRITES_PER_MINUTE = 60;
+const COMPANY_CALLS_PER_MINUTE = 600; // enough to load a company's past revenue
+const COMPANY_BODY_BYTES = 1_000_000; // a round can have thousands of investors
 
-async function readJson(req) {
+async function readJson(req, maxBytes = MAX_BODY_BYTES) {
   if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) throw new HttpError(415, 'JSON_REQUIRED');
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > MAX_BODY_BYTES) throw new HttpError(413, 'BODY_TOO_LARGE');
+    if (size > maxBytes) throw new HttpError(413, 'BODY_TOO_LARGE');
     chunks.push(chunk);
   }
   try {
@@ -42,13 +44,15 @@ function createLimiter(max) {
  * edgeKey:    when set, requests that rely on a website's sign-in must come through a proxy that knows it.
  *             Prices are public, and callers with their own credential (LokaChat now, others later) need no website.
  * serviceKey: lets the LokaChat server act for Twins that users connected
+ * companyKey: lets the exchange's server report companies, revenue and repayments
  * page, simulation, local: optional parts that a production service does not have
  */
 export function createGateway({
-  origin, host = new URL(origin).host, edgeKey = '', serviceKey = '', identity, store, trade, links, twinOrders,
+  origin, host = new URL(origin).host, edgeKey = '', serviceKey = '', companyKey = '', companies = null, identity, store, trade, links, twinOrders,
   page = null, simulation = null, local = null, log = console.error,
 }) {
   const limit = createLimiter(WRITES_PER_MINUTE);
+  const limitCompanies = createLimiter(COMPANY_CALLS_PER_MINUTE);
 
   function twinView(userId) {
     const twin = store.twin(userId);
@@ -78,9 +82,22 @@ export function createGateway({
     return twinOrders.request(grant, await readJson(req));
   }
 
+  /** Calls from the exchange's server about companies. Never made by a browser. */
+  async function companyApi(req, path) {
+    if (!sameKey(req.headers.authorization?.match(/^Bearer (\S+)$/)?.[1], companyKey)) throw new HttpError(401, 'COMPANY_KEY_REQUIRED');
+    limitCompanies('exchange');
+    const [, id, action] = path.match(/^\/api\/trade\/companies(?:\/([a-z0-9.-]+)(?:\/(revenue|repayments))?)?$/) ?? [];
+    if (req.method === 'GET' && id && !action) return companies.get(id);
+    if (req.method === 'POST' && path === '/api/trade/companies') return companies.add(await readJson(req, COMPANY_BODY_BYTES));
+    if (req.method === 'POST' && action === 'revenue') return companies.revenue(id, await readJson(req));
+    if (req.method === 'POST' && action === 'repayments') return companies.repayment(id, await readJson(req));
+    throw new HttpError(404, 'NOT_FOUND');
+  }
+
   async function api(req, res, url) {
     const path = url.pathname;
     const route = `${req.method} ${path}`;
+    if (companies && /^\/api\/trade\/companies(\/|$)/.test(path)) return companyApi(req, path);
     if (['GET /api/trade/twin/portfolio', 'POST /api/trade/twin/orders'].includes(route)) return twinApi(req, route);
     if (route === 'GET /api/trade/markets') return { markets: await trade.markets() };
     if (route === 'GET /api/discovery' && page) return page.discovery();

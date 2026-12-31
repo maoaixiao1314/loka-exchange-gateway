@@ -25,7 +25,7 @@ cd server && ./backup.sh && git status --short
 git pull && ./start.sh
 ```
 
-`start.sh` 会自动补上新的 `EDGE_KEY`，其他密钥和数据不变。`.env` 里的 `SITE_DOMAIN` 必须是 `exchange.loka.global`。
+`start.sh` 会自动补上新的 `EDGE_KEY` 和 `COMPANY_KEY`，其他密钥和数据不变。`.env` 里的 `SITE_DOMAIN` 必须是 `exchange.loka.global`。
 
 新服务器第一次安装：需要 2 核、4GB 内存、Docker 和 Compose 插件，80 和 443 端口空着，域名已指向服务器（Cloudflare 灰色）。克隆仓库后在 `server/` 运行 `./start.sh`。
 
@@ -50,6 +50,8 @@ curl -sS https://exchange.loka.global/api/trade/markets
 - `TRADE_EDGE_KEY`（加密变量）= `EDGE_KEY` 的值
 
 设置好以后，她再合并发布。发布后 `https://exchange.loka.cash/api/trade/markets` 应列出公司和报价。
+
+`COMPANY_KEY` 是以后交易所服务器上传公司数据用的，现在先不用给她。
 
 ## 4. 分身授权后回到新地址（她发布之后再做）
 

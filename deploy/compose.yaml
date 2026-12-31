@@ -55,6 +55,7 @@ services:
       EXCHANGE_BACKEND_URL: ${EXCHANGE_ORIGIN:-https://exchange.loka.cash}
       GATEWAY_HOST: ${SITE_DOMAIN:?set SITE_DOMAIN in .env}
       EDGE_KEY: ${EDGE_KEY:?run ./start.sh}
+      COMPANY_KEY: ${COMPANY_KEY:?run ./start.sh}
       SIGN_IN: exchange
       SIMULATION: "on"
       SEED_ONLY: ${SEED_ONLY:-off}
@@ -66,7 +67,7 @@ services:
       LOKACHAT_CLIENT_SECRET: ${LOKACHAT_CLIENT_SECRET:-}
       POOL_ENGINE_TRADER_KEY: ${POOL_ENGINE_TRADER_KEY:?run ./start.sh}
       POOL_ENGINE_TWIN_KEY: ${POOL_ENGINE_TWIN_KEY:?run ./start.sh}
-      # Simulated data and starting cash. A real-money gateway must never get these two keys.
+      # For company data from the exchange (COMPANY_KEY), and for the simulated companies and starting cash.
       POOL_ENGINE_OPERATOR_KEY: ${POOL_ENGINE_OPERATOR_KEY:?run ./start.sh}
       POOL_ENGINE_FEED_KEY: ${POOL_ENGINE_FEED_KEY:?run ./start.sh}
     volumes:

@@ -52,7 +52,8 @@ export function createTrade({ engine, store, beforeAccount = async () => {} }) {
     return {
       asset_id: assetId,
       name: v.market.name,
-      status: v.halt ? 'halted' : v.market.status,
+      status: v.market.status,
+      pool_halted: Boolean(v.halt), // the pool stops, but users can still trade with each other
       day: run?.day ?? null,
       ask_e4: run?.sell_e4 ?? null,
       bid_e4: run?.buy_e4 ?? null,
@@ -114,13 +115,12 @@ export function createTrade({ engine, store, beforeAccount = async () => {} }) {
     const market = await marketFor(assetId);
     await beforeAccount(userId, [market]);
     const v = await view(userId, market.id);
-    if (v.halt) throw new HttpError(409, 'MARKET_HALTED', 'Trading is halted for this company.');
     const cents = face * 100;
     return {
       market_id: market.id, asset_id: assetId, asset_name: v.market.name, side, face_cents: cents,
       limit_e4: limit === null ? marketLimit(side, v.runs[0], cents, available(v.my).cash) : Math.round(limit * 10),
       // The engine's prices this order was checked against; a limit order may be placed without one.
-      ask_e4: v.runs[0]?.sell_e4 ?? null, bid_e4: v.runs[0]?.buy_e4 ?? null,
+      ask_e4: v.runs[0]?.sell_e4 ?? null, bid_e4: v.runs[0]?.buy_e4 ?? null, pool_halted: Boolean(v.halt),
     };
   }
 

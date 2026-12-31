@@ -33,16 +33,22 @@ const lokachat = env.LOKACHAT_CLIENT_SECRET ? createLokaChat({
   url: need('LOKACHAT_URL'), clientId: need('LOKACHAT_CLIENT_ID'), clientSecret: env.LOKACHAT_CLIENT_SECRET, redirectUri: `${origin}/api/trade/twin/callback`,
 }) : null;
 
+// Reporting company data needs two stronger engine keys. Without COMPANY_KEY that interface does not exist.
+const companyKey = env.COMPANY_KEY || '';
+if (companyKey) Object.assign(keys, { operator: need('POOL_ENGINE_OPERATOR_KEY'), feed: need('POOL_ENGINE_FEED_KEY') });
+
 let makeSimulation = null;
+let simulatedIds = [];
 if (simulated) {
   const { createSimulation } = await import('../simulation/index.mjs');
   const engine = createEngine({ url: engineUrl, keys: { trader: keys.trader, operator: need('POOL_ENGINE_OPERATOR_KEY'), feed: need('POOL_ENGINE_FEED_KEY') } });
   const assets = JSON.parse(readFileSync(at('config/markets.json'), 'utf8'));
+  simulatedIds = assets.map((a) => a.asset_id);
   makeSimulation = (parts) => createSimulation({ ...parts, engine, assets, historyDays: 1 });
 }
 
 const app = createApp({
-  origin, engineUrl, keys, store, lokachat, makeSimulation,
+  origin, engineUrl, keys, store, lokachat, makeSimulation, companyKey, simulatedIds,
   host: env.GATEWAY_HOST || new URL(origin).host,
   edgeKey: viaExchange ? need('EDGE_KEY') : '',
   serviceKey: env.TWIN_SERVICE_KEY || '',

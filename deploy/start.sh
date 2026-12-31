@@ -9,7 +9,7 @@ if [ ! -e .env ]; then
   echo "Created .env."
 fi
 # Add only the keys that are missing, so an update can bring a new one without touching the rest.
-for name in PG_ADMIN_PASSWORD APP_DB_PASSWORD GATEWAY_SECRET TWIN_SERVICE_KEY EDGE_KEY \
+for name in PG_ADMIN_PASSWORD APP_DB_PASSWORD GATEWAY_SECRET TWIN_SERVICE_KEY EDGE_KEY COMPANY_KEY \
   POOL_ENGINE_OPERATOR_KEY POOL_ENGINE_RISK_KEY POOL_ENGINE_TRADER_KEY POOL_ENGINE_FEED_KEY POOL_ENGINE_TWIN_KEY; do
   grep -q "^$name=." .env && continue
   # A new database password would lock us out of data that already exists.

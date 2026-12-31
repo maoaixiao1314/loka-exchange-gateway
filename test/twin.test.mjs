@@ -144,6 +144,21 @@ test('automatic trading stays inside every limit and falls back to asking', asyn
   assert.equal((await c.twin()).mode, 'confirm');
 });
 
+test('during a risk halt an automatic order waits for the user', async () => {
+  const c = await linked();
+  await c.auto();
+  const { markets } = await s.admin.get('operator', 'test', '/v1/markets');
+  const path = `/v1/markets/${markets.find((m) => m.round_id.endsWith('pingo.ai')).id}`;
+  await s.admin.post('operator', 'test', `${path}/halt`, { reason: 'test' });
+  const told = await s.twinServer('GET', 'portfolio', c.grant);
+  assert.equal(told.markets.find((m) => m.asset_id === 'pingo.ai').status, 'pool_halted');
+  const held = await c.ask();
+  assert.deepEqual([held.needs_confirmation, held.request.hold_reason], [true, 'pool_halted']);
+  assert.equal((await c.post(`/api/trade/proposals/${held.request.id}/confirm`)).request.status, 'submitted');
+  await s.admin.post('operator', 'test', `${path}/lift-halt`, {});
+  assert.equal((await c.ask()).needs_confirmation, false);
+});
+
 test('selling has its own permission, and an order the engine refuses frees the limit', async () => {
   const c = await linked();
   await c.auto();

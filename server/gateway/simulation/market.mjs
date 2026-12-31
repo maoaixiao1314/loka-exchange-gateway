@@ -74,7 +74,7 @@ export function createMarkets({ engine, assets, trade, historyDays = HISTORY_DAY
   }
 
   async function runNextDay() {
-    const rows = await trade.listed();
+    const rows = (await trade.listed()).filter((m) => byId.has(m.asset_id));
     const last = rows.map((m) => m.priced_on).sort()[0];
     if (!last) throw new HttpError(409, 'NOT_SEEDED');
     const day = addDays(last, 1);
@@ -116,7 +116,7 @@ export function createMarkets({ engine, assets, trade, historyDays = HISTORY_DAY
     prepareToday,
     deposit,
     daysLeft: async () => {
-      const days = (await trade.listed()).map((m) => m.priced_on).filter(Boolean).sort();
+      const days = (await trade.listed()).filter((m) => byId.has(m.asset_id)).map((m) => m.priced_on).filter(Boolean).sort();
       return { day: days[0] ?? null, left: days[0] ? Math.max(0, Math.round((Date.parse(today()) - Date.parse(days[0])) / DAY)) : 0 };
     },
   };

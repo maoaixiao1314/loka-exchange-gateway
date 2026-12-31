@@ -54,9 +54,44 @@ npm run reset   # 先停掉服务，再清空模拟数据重来
 | `POST /api/trade/twin/connect`、`/disconnect`、`/mode`，`GET /callback` | 连接、断开分身，设置自动操作 |
 | `POST /api/trade/proposals/:id/confirm`、`/reject` | 用户确认或拒绝分身的请求 |
 | `GET /api/trade/twin/portfolio`、`POST /api/trade/twin/orders` | 只给 LokaChat 服务器：`Authorization: Bearer <TWIN_SERVICE_KEY>`，`X-Loka-Grant: <grant_id>` |
+| `/api/trade/companies…` | 只给交易所服务器，见下面“公司数据” |
 | `/api/v2/auth/*`、`GET /api/v2/rounds/account` | 只在本机，和线上交易所同名同格式 |
 
 用户身份只从登录里取，请求里写别人的账号没有用。
+
+## 公司数据
+
+交易所服务器直接请求 `https://exchange.loka.global`，带 `Authorization: Bearer <COMPANY_KEY>`。这个钥匙不能放进网页。金额是整数美分，比例 100 = 1%，日期按 UTC。
+
+**1. 公司融资完成**：`POST /api/trade/companies`
+
+```json
+{ "asset_id": "acme.dev", "name": "Acme", "share_bps": 1000, "repayment_cap_cents": 24000000,
+  "matures_on": "2028-06-01", "reconcile_day": 10,
+  "investments": [{ "user_id": "登录后的 user_id", "paid_cents": 15000000 }] }
+```
+
+`share_bps` 是每月拿出收入的比例，`repayment_cap_cents` 是总共要还多少，`reconcile_day` 是每月还款日（1–28）。
+
+**2. 每天的收入**：`POST /api/trade/companies/acme.dev/revenue`，在当天 09:00 UTC 撮合之前发
+
+```json
+{ "day": "2027-01-05", "source": "stripe", "currency": "USD", "verified": true, "amount_cents": 600000 }
+```
+
+开始交易前先补齐过去 30 天。缺的那天不要填 0。
+
+**3. 每月还款**：`POST /api/trade/companies/acme.dev/repayments`
+
+```json
+{ "period": "2027-01", "paid": true, "amount_cents": 1800000 }
+```
+
+没还就发 `"paid": false`，这家公司会停止全部交易，补还后恢复。
+
+**4. 查询**：`GET /api/trade/companies/acme.dev`
+
+同样的收入或还款重发不会重复记账；同一天或同一个月数字不同会被拒绝。新公司的状态是 `pending`，至少有 3 个月还款记录、开了底池才能交易（开底池还没有接口）。`config/markets.json` 里的公司用模拟数据，会拒绝真实数据（`SIMULATED_COMPANY`）。
 
 ## 哪些是模拟的
 
@@ -67,7 +102,7 @@ npm run reset   # 先停掉服务，再清空模拟数据重来
 
 ## 正式站之前还缺
 
-- 真实的公司数据、合约和持有人。
+- 真实的公司数据、合约和持有人（接口已有，要由交易所发过来）。
 - 正式的资金进出方案，引擎现在只支持模拟资金。
 - 压力测试。中转服务目前按一台服务器一个进程设计。
 - 算力债（GPU）不在引擎里，页面上不能下单。

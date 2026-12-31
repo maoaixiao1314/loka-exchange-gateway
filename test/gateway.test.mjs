@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { startAll } from './helpers.mjs';
 import { verifyMarket } from '../vendor/pool-engine/src/service.mjs';
+import { addDays } from '../simulation/market.mjs';
 import { available, marketLimit } from '../src/trade.mjs';
 
 let s;
@@ -110,6 +111,30 @@ test('other websites cannot use the session', async () => {
   assert.match(login.cookie, /HttpOnly; SameSite=Lax/);
   await c.post('/api/v2/auth/signout');
   assert.equal((await c.get('/api/trade/portfolio')).status, 401);
+});
+
+test('a risk halt stops the pool, while users still trade with each other', async () => {
+  const [a, b] = [await trader('a'), await trader('b')];
+  await a.post('/api/trade/orders', order({ asset_id: 'sembly.ai' }));
+  await a.post('/api/local/run-auction');
+  const { markets } = await s.admin.get('operator', 'test', '/v1/markets');
+  const path = `/v1/markets/${markets.find((m) => m.round_id.endsWith('sembly.ai')).id}`;
+  await s.admin.post('operator', 'test', `${path}/halt`, { reason: 'test' });
+  const shown = await market(a, 'sembly.ai');
+  assert.deepEqual([shown.status, shown.pool_halted], ['open', true]);
+
+  const sell = await a.post('/api/trade/orders', order({ asset_id: 'sembly.ai', side: 'sell', face_usd: 3000 }));
+  const buy = await b.post('/api/trade/orders', order({ asset_id: 'sembly.ai', face_usd: 1000 }));
+  assert.deepEqual([sell.status, buy.status], [200, 200]);
+  // No simulated traders: only these two orders and the halted pool.
+  const { runs } = await s.admin.get('operator', 'test', path);
+  const day = addDays(runs[0].day, 1);
+  await s.admin.post('feed', 'test', `${path}/enterprise-day`, { day, source: 'simulation', currency: 'USD', verified: true, amount_cents: 476_666 });
+  await s.admin.post('operator', 'test', `${path}/run`, { day });
+  const filled = async (c, id) => { const o = (await c.get('/api/trade/portfolio')).orders.find((x) => x.id === id); return [o.status, o.filled_cents]; };
+  assert.deepEqual(await filled(a, sell.order.id), ['partial', 100_000]);
+  assert.deepEqual(await filled(b, buy.order.id), ['filled', 100_000]);
+  await s.admin.post('operator', 'test', `${path}/lift-halt`, {});
 });
 
 test('the engine ledger balances after all of the above', async () => {

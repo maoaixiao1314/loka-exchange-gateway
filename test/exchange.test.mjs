@@ -14,6 +14,7 @@ import { tradeProxy } from '../product-patch/trade-proxy.mjs';
 import { freePort, SERVICE_KEY, secret } from './helpers.mjs';
 
 const EDGE = randomBytes(32).toString('hex');
+const COMPANY_KEY = randomBytes(32).toString('hex');
 const USERS = { 'session=ann': { user_id: 'usr_ann', email: 'ann@example.com' }, 'session=bob': { user_id: 'usr_bob', email: 'bob@example.com' } };
 let engine, site, origin, gateway, gatewayUrl, dir;
 
@@ -42,7 +43,7 @@ before(async () => {
   origin = `http://localhost:${site.address().port}`;
   const env = {
     PATH: process.env.PATH, PORT: String(port), DATA_DIR: dir, PUBLIC_ORIGIN: origin, EXCHANGE_BACKEND_URL: origin, GATEWAY_HOST: `localhost:${port}`,
-    EDGE_KEY: EDGE, SIGN_IN: 'exchange', SIMULATION: 'on', ENGINE_URL: engine.url, GATEWAY_SECRET: secret, TWIN_SERVICE_KEY: SERVICE_KEY,
+    EDGE_KEY: EDGE, COMPANY_KEY, SIGN_IN: 'exchange', SIMULATION: 'on', ENGINE_URL: engine.url, GATEWAY_SECRET: secret, TWIN_SERVICE_KEY: SERVICE_KEY,
     ...Object.fromEntries(['TRADER', 'TWIN', 'OPERATOR', 'FEED'].map((r) => [`POOL_ENGINE_${r}_KEY`, keys[r.toLowerCase()]])),
   };
   const run = (extra) => spawn(process.execPath, [fileURLToPath(new URL('../src/main.mjs', import.meta.url))], { env: { ...env, ...extra }, stdio: ['ignore', 'pipe', 'inherit'] });
@@ -92,4 +93,13 @@ test('prices are public; accounts need the exchange site or a credential of thei
   assert.equal((await direct('/api/trade/twin/portfolio', { Authorization: 'Bearer wrong', 'X-Loka-Grant': 'g' })).code, 'SERVICE_KEY_REQUIRED');
   const known = await direct('/api/trade/twin/portfolio', { Authorization: `Bearer ${SERVICE_KEY}`, 'X-Loka-Grant': 'g' });
   assert.ok(known.status >= 400 && !['SERVICE_KEY_REQUIRED', 'EDGE_KEY_REQUIRED'].includes(known.code), JSON.stringify(known));
+});
+
+test('the exchange server reports company data straight to this server, and never for a simulated company', async () => {
+  const send = (key) => fetch(`${gatewayUrl}/api/trade/companies/acme.dev`, { headers: { Authorization: `Bearer ${key}` } }).then((r) => r.json());
+  assert.equal((await send('wrong')).code, 'COMPANY_KEY_REQUIRED');
+  assert.equal((await send(COMPANY_KEY)).code, 'COMPANY_NOT_FOUND');
+  const { markets } = await call('', '/api/trade/markets');
+  const r = await fetch(`${gatewayUrl}/api/trade/companies/${markets[0].asset_id}`, { headers: { Authorization: `Bearer ${COMPANY_KEY}` } });
+  assert.equal((await r.json()).code, 'SIMULATED_COMPANY');
 });

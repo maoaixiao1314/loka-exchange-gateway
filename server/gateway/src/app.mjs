@@ -1,4 +1,5 @@
 // Puts the gateway together. Used by the server (main.mjs), the local start and the tests.
+import { createCompanies } from './companies.mjs';
 import { createEngine } from './engine.mjs';
 import { createLinks } from './links.mjs';
 import { createGateway } from './server.mjs';
@@ -6,17 +7,18 @@ import { createSync } from './sync.mjs';
 import { createTrade } from './trade.mjs';
 import { createTwinOrders } from './twin-orders.mjs';
 
-export function createApp({ origin, engineUrl, keys, store, lokachat = null, makeSimulation = null, makeLocal = null, ...rest }) {
+export function createApp({ origin, engineUrl, keys, store, lokachat = null, companyKey = '', simulatedIds = [], makeSimulation = null, makeLocal = null, ...rest }) {
   const pageUrl = `${origin}/match`;
-  // The request path gets only these two engine keys, whatever else the caller holds.
+  // People and Twins reach the engine only through these two keys, whatever else the caller holds.
   const engine = createEngine({ url: engineUrl, keys: { trader: keys.trader, twin: keys.twin } });
   let simulation = null;
   const trade = createTrade({ engine, store, beforeAccount: async (...args) => simulation?.fund(...args) });
   simulation = makeSimulation?.({ trade, store }) ?? null;
   const links = createLinks({ store, lokachat });
   const twinOrders = createTwinOrders({ store, trade, links, pageUrl });
+  const companies = companyKey ? createCompanies({ engine: createEngine({ url: engineUrl, keys: { operator: keys.operator, feed: keys.feed } }), simulated: simulatedIds }) : null;
   const sync = createSync({ store, trade, links, pageUrl });
-  const server = createGateway({ origin, store, trade, links, twinOrders, simulation, local: makeLocal?.({ simulation }) ?? null, ...rest });
+  const server = createGateway({ origin, store, trade, links, twinOrders, companies, companyKey, simulation, local: makeLocal?.({ simulation }) ?? null, ...rest });
 
   let timer = null;
   let stopped = false;

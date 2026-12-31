@@ -72,6 +72,7 @@ export function createTwinOrders({ store, trade, links, pageUrl, now = Date.now,
   function holdReason(userId, q) {
     const { limits } = mode(userId);
     if (!limits) return 'confirm_mode';
+    if (q.pool_halted) return 'pool_halted'; // a risk warning is for the user to judge
     if (!limits.assets.includes(q.asset_id)) return 'company_not_allowed';
     if (!limits.sides.includes(q.side)) return 'side_not_allowed';
     if (q.face_cents > limits.order_usd * 100) return 'over_order_limit';
@@ -148,7 +149,9 @@ export function createTwinOrders({ store, trade, links, pageUrl, now = Date.now,
   async function twinPortfolio(grantId) {
     const { user_id: userId } = linkFor(grantId, 'twin:trade:read');
     const { markets, orders } = await trade.portfolio(userId);
-    return { simulated: true, markets, orders: orders.slice(0, 20), requests: list(userId), ...mode(userId), settings_url: `${pageUrl}?twin=settings` };
+    // LokaChat only passes the status on to the Twin, so the warning goes there.
+    const seen = markets.map((m) => (m.pool_halted ? { ...m, status: 'pool_halted' } : m));
+    return { simulated: true, markets: seen, orders: orders.slice(0, 20), requests: list(userId), ...mode(userId), settings_url: `${pageUrl}?twin=settings` };
   }
 
   // ---------- The user's answer ----------

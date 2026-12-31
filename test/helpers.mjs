@@ -15,6 +15,7 @@ export const ASSETS = [
   { asset_id: 'sembly.ai', name: 'Sembly AI', monthly_revenue_usd: 143000, months_unpaid: 10 },
 ];
 export const SERVICE_KEY = randomBytes(32).toString('hex');
+export const COMPANY_KEY = randomBytes(32).toString('hex');
 export const secret = randomBytes(32).toString('hex');
 
 export async function freePort() {
@@ -38,7 +39,7 @@ export async function startAll({ privy = { signIn: async () => null }, extra = {
   const chat = createFakeLokaChat({ client });
   await listen(chat.server, 0);
   const app = createApp({
-    origin, engineUrl: engine.url, keys, store, serviceKey: SERVICE_KEY,
+    origin, engineUrl: engine.url, keys, store, serviceKey: SERVICE_KEY, companyKey: COMPANY_KEY, simulatedIds: ASSETS.map((a) => a.asset_id),
     lokachat: createLokaChat({ url: `http://localhost:${chat.server.address().port}`, clientId: client.id, clientSecret: client.secret, redirectUri: client.redirect }),
     makeSimulation: (parts) => createSimulation({ ...parts, engine: admin, assets: ASSETS }),
     makeLocal: createLocal,
